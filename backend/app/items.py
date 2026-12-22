@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from app import recycle
 from app.config import today
-from app.models import Collection, Copy, Item, Label, item_labels
+from app.models import Collection, Copy, Item, ItemImage, Label, item_labels
 from app.schemas import ItemEdit, ItemIn, PurchaseIn
 
 LOAD = (selectinload(Item.copies), selectinload(Item.images), selectinload(Item.labels))
@@ -197,6 +197,10 @@ def chain(item_id: int, links: dict[int, int]) -> list[int]:
 
 # --- what the browser gets ---
 
+def show_image(i: ItemImage) -> dict:
+    return {"id": i.id, "is_main": i.is_main, "caption": i.caption, "ratio": i.ratio, "zoom": i.zoom, "x": i.x, "y": i.y}
+
+
 def show(item: Item, day: date) -> dict:
     pieces = last_purchase(item)
     first = pieces[0] if pieces else None
@@ -210,7 +214,7 @@ def show(item: Item, day: date) -> dict:
         "recycle": item.recycle, "lifespan_days": item.lifespan_days,
         "lifespan_years": float(item.lifespan_years) if item.lifespan_years else None,
         "main_image": main.id if main else None,
-        "images": [{"id": i.id, "is_main": i.is_main, "caption": i.caption} for i in item.images],
+        "images": [show_image(i) for i in item.images],
         "owned": sum(1 for c in item.copies if not c.end_date),
         "purchase": first and {
             "expense_id": first.expense_id, "buy_date": first.buy_date, "quantity": len(pieces),
@@ -237,6 +241,6 @@ def show_chain(db: Session, item: Item, day: date) -> list[dict]:
         start = first and (first.buy_date or first.start_date)
         end = max(c.end_date for c in started) if ended else day
         steps.append({"id": one.id, "name": one.name, "collection_id": one.collection_id,
-                      "main_image": next((i.id for i in one.images if i.is_main), None), "ended": ended,
+                      "image": next((show_image(i) for i in one.images if i.is_main), None), "ended": ended,
                       "used": recycle.months_between(start, end) if start else None})
     return steps

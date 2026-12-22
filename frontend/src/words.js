@@ -28,6 +28,9 @@ export function tone(info) {
   return info.percent >= 80 ? "var(--warn)" : "var(--ok)";
 }
 
+/** The photo that shows on the card, if there is one. */
+export const mainImage = (item) => item.images?.find((i) => i.is_main);
+
 export const isFoil = (item) => /foil|ultra/i.test(item.values.Rarity || "");
 
 /** Labels in use, the most common first: [["Keyboard", 3], ...] */

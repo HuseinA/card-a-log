@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { CARD, box, move, smallestZoom, zoomTo } from "./crop.js";
 import { contrast, ownTheme, readCode } from "./colour.js";
 import { countLabels, filterItems, showDate, showSpan, timeLeft } from "./words.js";
 
@@ -40,4 +41,28 @@ test("filters", () => {
   assert.deepEqual(names({ recycleOnly: true }), ["Mouse", "Shoe"]);
   assert.deepEqual(names({ words: "keyWELL" }), ["Board"]);
   assert.deepEqual(countLabels(items)[0], ["Keyboard", 1]);
+});
+
+test("a photo on the card", () => {
+  const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, `${a} is not ${b}`);
+  for (const ratio of [0.4, CARD, 1, 1.5, 16 / 9, 5]) {
+    const photo = { ratio, zoom: 1, x: 0.5, y: 0.5 };
+    const fill = box(photo);
+    near(Math.min(fill.width, fill.height), 1);
+    near((fill.width * CARD) / fill.height, ratio); // never stretched
+    const all = box({ ...photo, zoom: smallestZoom(ratio) });
+    near(Math.max(all.width, all.height), 1);
+
+    // the point under the finger stays there while zooming
+    const big = { ...photo, ...zoomTo(photo, 3, 0.3, 0.6) }, after = box(big);
+    near((0.3 - fill.left) / fill.width, (0.3 - after.left) / after.width);
+    near((0.6 - fill.top) / fill.height, (0.6 - after.top) / after.height);
+
+    // dragging follows the finger, and stops at the edge of the photo
+    near(box({ ...big, ...move(big, 0.1, -0.1) }).left, after.left + 0.1);
+    const far = box({ ...big, ...move(big, 99, -99) });
+    near(far.left, 0);
+    near(far.top + far.height, 1);
+    assert.equal(zoomTo(photo, 0).zoom, smallestZoom(ratio));
+  }
 });

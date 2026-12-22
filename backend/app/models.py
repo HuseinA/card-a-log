@@ -2,7 +2,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Optional
 
-from sqlalchemy import BigInteger, CheckConstraint, Column, DateTime, ForeignKey, Index, Numeric, String, Table, Text, func, text
+from sqlalchemy import BigInteger, CheckConstraint, Column, Float, DateTime, ForeignKey, Index, Numeric, String, Table, Text, func, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -85,6 +85,11 @@ class ItemImage(Base):
     position: Mapped[int] = mapped_column(default=0, server_default="0")
     is_main: Mapped[bool] = mapped_column(default=False, server_default="false")
     caption: Mapped[str] = mapped_column(String(200), default="", server_default="")
+    # How it lies on the card. Zoom 1 just fills it. x and y go from 0 (left, top) to 1 (right, bottom).
+    ratio: Mapped[float] = mapped_column(Float, default=1, server_default="1")   # width / height
+    zoom: Mapped[float] = mapped_column(Float, default=1, server_default="1")
+    x: Mapped[float] = mapped_column(Float, default=0.5, server_default="0.5")
+    y: Mapped[float] = mapped_column(Float, default=0.5, server_default="0.5")
 
     item: Mapped[Item] = relationship(back_populates="images")
 

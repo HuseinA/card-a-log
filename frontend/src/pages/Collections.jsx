@@ -5,6 +5,7 @@ import Dialog from "../parts/Dialog.jsx";
 import Icon from "../parts/Icon.jsx";
 import Picture from "../parts/Picture.jsx";
 import { useStore } from "../store.jsx";
+import { mainImage } from "../words.js";
 
 export default function Collections() {
   const { collections, items, clearFilter, libraryScroll } = useStore();
@@ -20,7 +21,7 @@ export default function Collections() {
           const inside = items.filter((i) => i.collection_id === c.id);
           return (
             <div key={c.id} className="cl" style={{ "--c": c.colour }}>
-              <button onClick={() => open(c)} aria-label={`Open ${c.name}`}><div className="fan">{inside.slice(0, 3).map((i) => <div key={i.id}><Picture id={i.main_image} /></div>)}</div></button>
+              <button onClick={() => open(c)} aria-label={`Open ${c.name}`}><div className="fan">{inside.slice(0, 3).map((i) => <div key={i.id}><Picture image={mainImage(i)} /></div>)}</div></button>
               <div className="row"><h2 style={{ fontSize: 21 }}>{c.name}</h2><b>{inside.length}</b></div>
               <div>{c.fields.map((f) => <span key={f} className="tag">{f}</span>)}</div>
               <div><button className="tag" style={{ minHeight: 40, padding: "0 14px" }} onClick={() => setEditing(c)}>Edit</button></div>

@@ -53,9 +53,9 @@ export default function AddItem() {
     go(`/items/${item.id}`, { replace: true });
   }
 
-  const example = { ...draft, name: draft.name || words, main_image: null, owned: purchase.quantity || 1, purchase, info: null };
+  const example = { ...draft, name: draft.name || words, owned: purchase.quantity || 1, purchase, info: null };
   return (
-    <>
+    <div className="narrow">
       <div className="head"><h1>Add an item</h1></div>
       <div className="form">
         <section className="paper">
@@ -84,6 +84,6 @@ export default function AddItem() {
         </section>
         <div className="pre"><Card item={example} still src={preview} /></div>
       </div>
-    </>
+    </div>
   );
 }

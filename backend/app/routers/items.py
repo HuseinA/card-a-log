@@ -138,7 +138,8 @@ def add_images(item_id: int, files: list[UploadFile], db: Session = Depends(get_
             saved.append(images.save(file.file.read(settings.max_image_mb * 1024 * 1024 + 1)))
         place = max((i.position for i in item.images), default=-1) + 1
         for n, name in enumerate(saved):
-            item.images.append(ItemImage(filename=name, position=place + n, is_main=place + n == 0 or not item.images))
+            item.images.append(ItemImage(filename=name, position=place + n, is_main=place + n == 0 or not item.images,
+                                         ratio=images.ratio(name)))
         db.commit()
     except Exception as error:
         for name in saved:
@@ -154,6 +155,9 @@ def edit_image(image_id: int, data: ImageEdit, db: Session = Depends(get_db)):
     image = find_image(db, image_id)
     if data.caption is not None:
         image.caption = data.caption
+    for part in ("zoom", "x", "y"):
+        if (value := getattr(data, part)) is not None:
+            setattr(image, part, value)
     if data.is_main:
         for other in image.item.images:
             other.is_main = False
@@ -180,7 +184,7 @@ def delete_image(image_id: int, db: Session = Depends(get_db)):
 
 @router.get("/images/{image_id}/{size}")
 def get_image(image_id: int, size: str, db: Session = Depends(get_db)):
-    file = images.path(find_image(db, image_id).filename, size) if size in ("full", "small") else None
+    file = images.path(find_image(db, image_id).filename, size) if size in images.SIZES else None
     if not file or not file.is_file():
         raise HTTPException(404, "Image not found")
     # A file never changes, so the browser can keep it. "private" keeps it out of shared caches.

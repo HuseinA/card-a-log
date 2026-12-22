@@ -2,7 +2,7 @@ import { useRef } from "react";
 import { Link } from "react-router-dom";
 import { contrast } from "../colour.js";
 import { useStore } from "../store.jsx";
-import { isFoil, showDate, timeLeft, tone } from "../words.js";
+import { isFoil, mainImage, showDate, timeLeft, tone } from "../words.js";
 import { Shape } from "./Icon.jsx";
 import Picture from "./Picture.jsx";
 
@@ -34,10 +34,11 @@ const Frame = () => (
   </svg>
 );
 
-/** big: the tilting card on the item page. src: an image that isn't uploaded yet. */
-export default function Card({ item, big = false, still = false, imageId = item.main_image, src }) {
+/** big: the tilting card on the item page. src: an image that isn't uploaded yet. edit: what the photo editor listens to. */
+export default function Card({ item, big = false, still = false, image = mainImage(item), src, onClick, edit, cardRef }) {
   const { collectionOf } = useStore();
-  const ref = useRef(null);
+  const own = useRef(null);
+  const ref = cardRef || own;
   const collection = collectionOf(item);
   const note = status(item);
   const ring = item.info && !item.info.changed_on;
@@ -57,13 +58,15 @@ export default function Card({ item, big = false, still = false, imageId = item.
     <Tag
       ref={ref}
       to={big || still ? undefined : `/items/${item.id}`}
-      className={["tc", isFoil(item) && "foil", big && "big", item.info?.changed_on && "old"].filter(Boolean).join(" ")}
+      className={["tc", isFoil(item) && "foil", big && "big", edit && "editing", item.info?.changed_on && "old"].filter(Boolean).join(" ")}
       style={{ "--c": collection.colour, "--ci": contrast(collection.colour, "#ffffff") >= 4.5 ? "#ffffff" : "#111113" }}
+      onClick={onClick}
       onPointerMove={big ? tilt : undefined}
       onPointerLeave={big ? flat : undefined}
+      {...edit}
     >
       {ring && <Ring info={item.info} />}
-      <div className="a"><Picture id={imageId} src={src} size={big ? "full" : "small"} /></div>
+      <div className="a"><Picture image={image} src={src} big={big} /></div>
       {item.purchase?.buy_date && <div className="d">{showDate(item.purchase.buy_date)}</div>}
       <div className="k"><span>{collection.name}</span></div>
       <div className="b">

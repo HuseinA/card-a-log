@@ -2,6 +2,18 @@
 
 The version number is in `frontend/package.json`.
 
+## 0.1.1 - 2026-12-23
+
+### Added
+
+- View a photo in full by clicking it on the item page.
+- Choose which part of a photo shows on the card: drag it, and zoom with the wheel, two fingers or the slider. Zoomed out, the whole photo shows on a blurred copy of itself.
+
+### Changed
+
+- Landscape photos are sharper on the card.
+- The library, recycle and collections pages use the full width of a wide screen, with larger cards.
+
 ## 0.1.0 - 2026-12-23
 
 First version.

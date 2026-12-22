@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api } from "../api.js";
 import Card from "../parts/Card.jsx";
@@ -6,6 +6,7 @@ import Dialog from "../parts/Dialog.jsx";
 import ExpenseSearch from "../parts/ExpenseSearch.jsx";
 import Icon from "../parts/Icon.jsx";
 import LabelBox from "../parts/LabelBox.jsx";
+import PhotoEditor from "../parts/PhotoEditor.jsx";
 import Picture from "../parts/Picture.jsx";
 import PurchaseFields, { EMPTY_PURCHASE } from "../parts/PurchaseFields.jsx";
 import RecyclePanel from "../parts/RecyclePanel.jsx";
@@ -22,6 +23,8 @@ export default function Item() {
   const [missing, setMissing] = useState(false);
   const [picked, setPicked] = useState(null);
   const [buying, setBuying] = useState(false);
+  const [viewing, setViewing] = useState(false);
+  const [adjusting, setAdjusting] = useState(false);
 
   const show = useCallback((next) => { setItem(next); keepItem(next); }, [keepItem]);
   useEffect(() => {
@@ -54,23 +57,34 @@ export default function Item() {
     <>
       {back}
       <div className="item">
-        <div>
-          <Card item={item} big imageId={image?.id ?? null} />
-          <div className="ths">
-            {images.map((i, n) => (
-              <button key={i.id} className={`th ${i === image ? "on" : ""}`} aria-label={`Image ${n + 1}${i.is_main ? ", main image" : ""}`} onClick={() => setPicked(i.id)}><Picture id={i.id} /></button>
-            ))}
-            <label className="th" title="Add images"><Icon name="image" /><input type="file" aria-label="Add images" accept="image/jpeg,image/png,image/webp,image/gif" multiple hidden onChange={addImages} /></label>
+        {adjusting && image ? (
+          <PhotoEditor key={image.id} item={item} image={image} onClose={() => setAdjusting(false)}
+            onSave={(crop) => act(() => api.patch(`/images/${image.id}`, crop), "Photo position saved")} />
+        ) : (
+          <div>
+            <Card item={item} big image={image} onClick={image && (() => setViewing(true))} />
+            <div className="ths">
+              {images.map((i, n) => (
+                <button key={i.id} className={`th ${i === image ? "on" : ""}`} aria-label={`Image ${n + 1}${i.is_main ? ", main image" : ""}`} onClick={() => setPicked(i.id)}><Picture image={i} /></button>
+              ))}
+              <label className="th" title="Add images"><Icon name="image" /><input type="file" aria-label="Add images" accept="image/jpeg,image/png,image/webp,image/gif" multiple hidden onChange={addImages} /></label>
+            </div>
+            <div className="imgbar">
+              {!image ? "No images yet" : (
+                <span>
+                  <button className="link" onClick={() => setViewing(true)}>View full photo</button>
+                  <button className="link" onClick={() => setAdjusting(true)}>Adjust photo</button>
+                </span>
+              )}
+              {image && (
+                <span>
+                  {image.is_main ? "Main image" : <button className="link" onClick={() => act(() => api.patch(`/images/${image.id}`, { is_main: true }), "Main image changed")}>Make this the main image</button>}
+                  <button className="link" onClick={() => window.confirm("Delete this image?") && act(() => api.delete(`/images/${image.id}`), "Image deleted")}>Delete</button>
+                </span>
+              )}
+            </div>
           </div>
-          <div className="imgbar">
-            {!image ? "No images yet" : (
-              <span>
-                {image.is_main ? "Main image" : <button className="link" onClick={() => act(() => api.patch(`/images/${image.id}`, { is_main: true }), "Main image changed")}>Make this the main image</button>}
-                <button className="link" onClick={() => window.confirm("Delete this image?") && act(() => api.delete(`/images/${image.id}`), "Image deleted")}>Delete</button>
-              </span>
-            )}
-          </div>
-        </div>
+        )}
         <div>
           <h1 style={{ marginBottom: 6 }}>{item.name}</h1>
           <p className="sub" style={{ marginBottom: 20 }}>{collection.name}</p>
@@ -100,8 +114,25 @@ export default function Item() {
           {item.chain?.length > 1 && <Chain steps={item.chain} current={id} />}
         </div>
       </div>
+      {viewing && image && <Viewer image={image} name={item.name} onClose={() => setViewing(false)} />}
       {buying && <BuyMore item={item} act={act} onClose={() => setBuying(false)} />}
     </>
+  );
+}
+
+/** The photo on its own, without the frame or text. Click anywhere or press Escape to close. */
+function Viewer({ image, name, onClose }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const dialog = ref.current;
+    dialog.showModal();
+    return () => dialog.close();
+  }, []);
+  return (
+    <dialog ref={ref} className="view" aria-label={`Photo of ${name}`} onClick={onClose} onCancel={(e) => { e.preventDefault(); onClose(); }}>
+      <img src={`/api/images/${image.id}/full`} alt={image.caption || name} />
+      <button className="btn">Close</button>
+    </dialog>
   );
 }
 
@@ -119,7 +150,7 @@ function Chain({ steps, current }) {
         {steps.flatMap((s, n) => [
           n > 0 && <Icon key={`to-${s.id}`} name="next" />,
           <Link key={s.id} to={`/items/${s.id}`} className={s.id === current ? "me" : ""} style={{ "--c": collectionOf(s).colour }}>
-            <div className="mini"><Picture id={s.main_image} /></div><b>{s.name}</b>
+            <div className="mini"><Picture image={s.image} /></div><b>{s.name}</b>
             <span>{s.used ? `${s.ended ? "Used" : "In use for"} ${showSpan(s.used[0] ? [s.used[0], 0] : s.used)}` : "No buy date"}</span>
           </Link>,
         ])}

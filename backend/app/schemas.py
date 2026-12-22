@@ -110,6 +110,9 @@ class CopyDates(Body):
 
 class ImageEdit(Body):
     is_main: Literal[True] = None
+    zoom: Annotated[float, Field(ge=0.02, le=8)] = None
+    x: Annotated[float, Field(ge=0, le=1)] = None
+    y: Annotated[float, Field(ge=0, le=1)] = None
     caption: Annotated[str, StringConstraints(max_length=200)] = None
 
 

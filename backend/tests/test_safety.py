@@ -139,10 +139,39 @@ def test_images(me, add):
     got = me.get(f"/api/images/{first[0]['id']}/full")
     opened = Image.open(io.BytesIO(got.content))
     assert opened.format == "WEBP" and opened.size == (600, 900) and not opened.getexif()
-    assert max(Image.open(io.BytesIO(me.get(f"/api/images/{first[0]['id']}/small").content)).size) == 720
+    assert max(Image.open(io.BytesIO(me.get(f"/api/images/{first[0]['id']}/card").content)).size) == 720
     assert "private" in got.headers["cache-control"]
     assert me.patch(f"/api/images/{first[1]['id']}", json={"is_main": True}).json()["main_image"] == first[1]["id"]
     assert me.delete(f"/api/images/{first[1]['id']}").json()["main_image"] == first[0]["id"]
+
+
+def test_choose_which_part_of_a_photo_shows(me, add):
+    photo = upload(me, add(), picture((900, 600))).json()["images"][0]
+    assert (photo["ratio"], photo["zoom"], photo["x"], photo["y"]) == (1.5, 1, 0.5, 0.5)
+    url = f"/api/images/{photo['id']}"
+    after = me.patch(url, json={"zoom": 1.75, "x": 0, "y": 1}).json()["images"][0]
+    assert (after["zoom"], after["x"], after["y"], after["is_main"]) == (1.75, 0, 1, True)
+    for bad in ({"zoom": 0}, {"zoom": 99}, {"x": -0.1}, {"y": 1.1}, {"zoom": "NaN"}):
+        assert me.patch(url, json=bad).status_code == 422, bad
+
+
+def test_photos_from_the_first_version_are_updated(me, add):
+    from alembic import command
+    from alembic.config import Config
+    item = add()
+    before = upload(me, item, picture((900, 600)), picture((600, 900))).json()["images"]
+    with engine.connect() as db:
+        names = db.execute(text("SELECT filename FROM item_images ORDER BY id")).scalars().all()
+    for name in names:   # as version 0.1.0 left them
+        images.path(name, "small").parent.mkdir(exist_ok=True)
+        images.path(name, "card").rename(images.path(name, "small"))
+    engine.dispose()
+    command.downgrade(Config("alembic.ini"), "0001")
+    command.upgrade(Config("alembic.ini"), "head")
+    engine.dispose()
+    assert me.get(f"/api/items/{item['id']}").json()["images"] == before
+    assert me.get(f"/api/images/{before[0]['id']}/card").status_code == 200
+    assert not images.path(names[0], "small").exists()
 
 
 def test_files_go_when_the_item_goes(me, add):

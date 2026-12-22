@@ -8,7 +8,8 @@ from PIL import Image, ImageOps
 
 from app.config import settings
 
-FULL, SMALL = 2000, 720
+# "card" is wide enough for a landscape photo to fill a tall card and stay sharp
+SIZES = {"full": (2000, 2000), "card": (1280, 720)}
 Image.MAX_IMAGE_PIXELS = 60_000_000
 
 
@@ -21,7 +22,7 @@ def path(filename: str, size: str = "full") -> Path:
 
 
 def save(data: bytes) -> str:
-    """Save a big and a small version. Saving again drops hidden data such as the GPS location."""
+    """Save it in both sizes. Saving again drops hidden data such as the GPS location."""
     if len(data) > settings.max_image_mb * 1024 * 1024:
         raise BadImage(f"Images can be up to {settings.max_image_mb} MB")
     try:
@@ -35,9 +36,9 @@ def save(data: bytes) -> str:
         raise BadImage("This file isn't a JPEG, PNG, WebP or GIF image that can be opened") from error
 
     name = f"{secrets.token_hex(16)}.webp"
-    for size, longest in (("full", FULL), ("small", SMALL)):
+    for size, limit in SIZES.items():
         smaller = picture.copy()
-        smaller.thumbnail((longest, longest))
+        smaller.thumbnail(limit)
         clean = Image.new(smaller.mode, smaller.size)
         clean.paste(smaller)
         target = path(name, size)
@@ -46,6 +47,26 @@ def save(data: bytes) -> str:
     return name
 
 
+def ratio(filename: str) -> float:
+    """Width divided by height."""
+    with Image.open(path(filename)) as saved:
+        return round(saved.width / saved.height, 4)
+
+
+def make_card_size(filename: str) -> float | None:
+    """Only for photos saved by version 0.1.0, which had a smaller size. Returns the ratio."""
+    try:
+        with Image.open(path(filename)) as saved:
+            saved.thumbnail(SIZES["card"])
+            target = path(filename, "card")
+            target.parent.mkdir(parents=True, exist_ok=True)
+            saved.save(target, "WEBP", quality=84)
+        path(filename, "small").unlink(missing_ok=True)
+        return ratio(filename)
+    except OSError:
+        return None
+
+
 def remove(filename: str):
-    for size in ("full", "small"):
+    for size in SIZES:
         path(filename, size).unlink(missing_ok=True)

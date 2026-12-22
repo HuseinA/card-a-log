@@ -10,15 +10,13 @@ export default function Settings() {
   const { attempt, setLogin } = useStore();
   const logOut = async () => { if (await attempt(() => api.post("/auth/logout"))) setLogin("out"); };
   return (
-    <>
+    <div className="narrow small">
       <div className="head"><h1>Settings</h1></div>
-      <div style={{ maxWidth: 640 }}>
-        <Colour />
-        <Categories />
-        <Code />
-        <button className="btn q" style={{ marginTop: 20 }} onClick={logOut}>Log out</button>
-      </div>
-    </>
+      <Colour />
+      <Categories />
+      <Code />
+      <button className="btn q" style={{ marginTop: 20 }} onClick={logOut}>Log out</button>
+    </div>
   );
 }
 

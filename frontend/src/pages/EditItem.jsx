@@ -47,9 +47,9 @@ function Form({ item }) {
   }
 
   return (
-    <>
+    <div className="narrow small">
       <div className="head"><h1>Edit item</h1></div>
-      <form className="paper" style={{ maxWidth: 760 }} onSubmit={save}>
+      <form className="paper" onSubmit={save}>
         <ItemFields draft={draft} onChange={setDraft} />
         <h2 style={{ marginTop: 28 }}>Last purchase</h2>
         <PurchaseFields value={purchase} onChange={setPurchase} />
@@ -60,6 +60,6 @@ function Form({ item }) {
         </div>
       </form>
       {asking && <Dialog title={`Delete ${item.name}?`} text="Its images and history are deleted too. This can't be undone. Your expenses aren't touched." save="Delete" danger onSave={remove} onClose={() => setAsking(false)} />}
-    </>
+    </div>
   );
 }

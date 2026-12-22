@@ -76,7 +76,8 @@ def fill(db: Session):
             lifespan_days=lifespan if mode == "simple" else None, lifespan_years=lifespan if mode == "full" else None,
             labels=[labels.setdefault(n, Label(name=n)) for n in names])
         files = [f for f in (PICTURES / f"{picture}.webp", PICTURES / f"{picture}-close.webp") if f.is_file()]
-        item.images = [ItemImage(filename=images.save(f.read_bytes()), position=i, is_main=i == 0) for i, f in enumerate(files)]
+        saved = [images.save(f.read_bytes()) for f in files]
+        item.images = [ItemImage(filename=f, position=i, is_main=i == 0, ratio=images.ratio(f)) for i, f in enumerate(saved)]
         db.add(item)
         db.flush()
     made["Old earbuds"].copies[0].changed_to_id = made["Headphones"].id

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import Picture from "../parts/Picture.jsx";
 import { useStore } from "../store.jsx";
-import { plural, rupiah, showDate, timeLeft, tone } from "../words.js";
+import { mainImage, plural, rupiah, showDate, timeLeft, tone } from "../words.js";
 
 const soonest = (a, b) => (a.info.days_left ?? 1e9) - (b.info.days_left ?? 1e9);
 
@@ -35,14 +35,14 @@ const Empty = () => <p>Turn on recycle on an item to see it here.</p>;
 function Simple({ items }) {
   const { collectionOf } = useStore();
   if (!items.length) return <Empty />;
-  return items.map((item) => (
+  return <div className="lis">{items.map((item) => (
     <Link key={item.id} className="li" to={`/items/${item.id}`} style={{ "--c": collectionOf(item).colour, "--k": tone(item.info) }}>
-      <div className="mini"><Picture id={item.main_image} /></div>
+      <div className="mini"><Picture image={mainImage(item)} /></div>
       <div><b>{item.name}</b><br /><small>{item.info.spare ? `${item.info.spare} spare` : "None spare"}</small></div>
       <div className="bw"><div className="bar"><i style={{ width: `${Math.min(100, item.info.percent || 0)}%` }} /></div></div>
       <b style={{ color: "var(--k)", textAlign: "right" }}>{timeLeft(item.info)}</b>
     </Link>
-  ));
+  ))}</div>;
 }
 
 function Full({ items, all }) {
@@ -60,7 +60,7 @@ function Full({ items, all }) {
             const { info, purchase } = item;
             return (
               <tr key={item.id} className={info.changed_on ? "chd" : ""}>
-                <td><Link to={`/items/${item.id}`} style={{ "--c": collectionOf(item).colour }}><span className="mini"><Picture id={item.main_image} /></span>{item.name}</Link></td>
+                <td><Link to={`/items/${item.id}`} style={{ "--c": collectionOf(item).colour }}><span className="mini"><Picture image={mainImage(item)} /></span>{item.name}</Link></td>
                 <td data-l="Bought" className="nw">{showDate(purchase?.buy_date)}</td>
                 <td data-l="Time left" className="nw"><b style={{ color: tone(info) }}>{timeLeft(info)}</b></td>
                 <td data-l="Used"><span className="pc" style={{ "--k": tone(info) }}><span className="bar"><i style={{ width: `${Math.min(100, info.percent || 0)}%` }} /></span>{info.percent == null ? "?" : `${info.percent}%`}</span></td>
