@@ -9,7 +9,7 @@ import { useStore } from "../store.jsx";
 export default function EditItem() {
   const { id } = useParams();
   const { items } = useStore();
-  const item = items.find((i) => i.id === Number(id));
+  const [item] = useState(() => items.find((i) => i.id === Number(id))); // stays while leaving after a delete
   return item ? <Form item={item} /> : <Navigate to="/" replace />;
 }
 
@@ -40,7 +40,7 @@ function Form({ item }) {
   async function remove() {
     const gone = await attempt(() => api.delete(`/items/${item.id}`), `${item.name} deleted`);
     if (gone) {
-      go("/", { replace: true });
+      go(`/collections/${item.collection_id}`, { replace: true });
       setItems((all) => all.filter((i) => i.id !== item.id));
     }
     return gone;

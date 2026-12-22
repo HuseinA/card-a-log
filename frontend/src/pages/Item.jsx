@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { api } from "../api.js";
 import Card from "../parts/Card.jsx";
 import Dialog from "../parts/Dialog.jsx";
@@ -18,6 +18,8 @@ const Fact = ({ name, children }) => <div><dt>{name}</dt><dd>{children}</dd></di
 
 export default function Item() {
   const id = Number(useParams().id);
+  const fromLibrary = useLocation().state?.from;
+  const go = useNavigate();
   const { items, keepItem, attempt, collectionOf } = useStore();
   const [item, setItem] = useState(() => items.find((i) => i.id === id)); // shown at once, then with its chain
   const [missing, setMissing] = useState(false);
@@ -38,7 +40,12 @@ export default function Item() {
     return next;
   };
 
-  const back = <Link className="back" to="/"><Icon name="back" />Library</Link>;
+  // From the library, go back to the same place and search. Otherwise open the item's deck.
+  const back = (
+    <Link className="back" to={item ? `/collections/${item.collection_id}` : "/"} onClick={(e) => { if (fromLibrary && !e.ctrlKey && !e.metaKey && !e.shiftKey) { e.preventDefault(); go(-1); } }}>
+      <Icon name="back" />{fromLibrary === "search" ? "Search" : item ? collectionOf(item).name : "Library"}
+    </Link>
+  );
   if (!item) return <>{back}{missing ? <h1>This item doesn't exist</h1> : <p className="wait">Loading</p>}</>;
 
   const collection = collectionOf(item);

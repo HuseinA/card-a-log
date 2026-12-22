@@ -1,11 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "./api.js";
 import { paint } from "./colour.js";
+import { NO_FILTER } from "./words.js";
 
 const Store = createContext(null);
 export const useStore = () => useContext(Store);
-
-const NO_FILTER = { collection: 0, recycleOnly: false, labels: [], words: "" };
 
 export function StoreProvider({ children }) {
   const [login, setLogin] = useState("checking"); // checking, out, in, failed
@@ -14,7 +13,7 @@ export function StoreProvider({ children }) {
   const [settings, setSettings] = useState(null);
   const [filter, setFilter] = useState(NO_FILTER);
   const [message, setMessage] = useState(null);
-  const libraryScroll = useRef(0);
+  const places = useRef({}); // how far each visited page and row was scrolled
 
   const say = useCallback((text, bad = false) => setMessage({ text, bad }), []);
   useEffect(() => {
@@ -60,7 +59,7 @@ export function StoreProvider({ children }) {
 
   const value = useMemo(() => ({
     login, setLogin, load, items, setItems, keepItem, collections, setCollections, settings, setSettings, saveSettings,
-    filter, setFilter, clearFilter: (more) => setFilter({ ...NO_FILTER, ...more }), message, say, attempt, libraryScroll,
+    filter, setFilter, message, say, attempt, places,
     collectionOf: (item) => collections.find((c) => c.id === item.collection_id) || { name: "", colour: "#46566e", fields: [] },
   }), [login, load, items, keepItem, collections, settings, saveSettings, filter, message, say, attempt]);
 

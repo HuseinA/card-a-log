@@ -40,11 +40,19 @@ export function countLabels(items) {
   return Object.entries(count).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
 }
 
-export function filterItems(items, { collection, recycleOnly, labels, words }) {
+export const NO_FILTER = { recycleOnly: false, labels: [], words: "" };
+export const isSearching = ({ words }) => words.trim() !== "";
+
+/** How many items are past their time, and how many come close. */
+export function countDue(items) {
+  const used = items.map((i) => (i.info && !i.info.changed_on ? i.info.percent : 0));
+  return { late: used.filter((p) => p >= 100).length, soon: used.filter((p) => p >= 80 && p < 100).length };
+}
+
+export function filterItems(items, { recycleOnly, labels, words }) {
   const wanted = words.trim().toLowerCase();
   return items.filter(
     (item) =>
-      (!collection || item.collection_id === collection) &&
       (!recycleOnly || item.recycle !== "off") &&
       (!labels.length || item.labels.some((l) => labels.includes(l))) &&
       (!wanted || [item.name, ...item.labels, ...Object.values(item.values)].join(" ").toLowerCase().includes(wanted))

@@ -2,7 +2,7 @@ import { useRef } from "react";
 import { Link } from "react-router-dom";
 import { contrast } from "../colour.js";
 import { useStore } from "../store.jsx";
-import { isFoil, mainImage, showDate, timeLeft, tone } from "../words.js";
+import { isFoil, mainImage, showDate, tone } from "../words.js";
 import { Shape } from "./Icon.jsx";
 import Picture from "./Picture.jsx";
 
@@ -19,10 +19,10 @@ function Ring({ info }) {
   );
 }
 
-/** The small line at the bottom: what is left, or how rare it is and how many you own. */
+/** The small line at the bottom: how rare it is and how many you own. With recycle on, the ring says enough. */
 function status({ info, values, owned }) {
   if (info?.changed_on) return `Changed ${showDate(info.changed_on)}`;
-  if (info) return [timeLeft(info), info.spare && `${info.spare} spare`].filter(Boolean).join(", ");
+  if (info) return "";
   return [values.Rarity, owned > 1 && `x${owned}`].filter(Boolean).join(", ");
 }
 
@@ -34,8 +34,8 @@ const Frame = () => (
   </svg>
 );
 
-/** big: the tilting card on the item page. src: an image that isn't uploaded yet. edit: what the photo editor listens to. */
-export default function Card({ item, big = false, still = false, image = mainImage(item), src, onClick, edit, cardRef }) {
+/** big: the tilting card on the item page. src: an image that isn't uploaded yet. edit: what the photo editor listens to. bare: only the photo, for a small deck. from: where Back on the item page leads. */
+export default function Card({ item, big = false, still = false, bare = false, image = mainImage(item), src, from, onClick, edit, cardRef }) {
   const { collectionOf } = useStore();
   const own = useRef(null);
   const ref = cardRef || own;
@@ -57,7 +57,7 @@ export default function Card({ item, big = false, still = false, image = mainIma
   return (
     <Tag
       ref={ref}
-      to={big || still ? undefined : `/items/${item.id}`}
+      {...(Tag === Link && { to: `/items/${item.id}`, state: { from } })}
       className={["tc", isFoil(item) && "foil", big && "big", edit && "editing", item.info?.changed_on && "old"].filter(Boolean).join(" ")}
       style={{ "--c": collection.colour, "--ci": contrast(collection.colour, "#ffffff") >= 4.5 ? "#ffffff" : "#111113" }}
       onClick={onClick}
@@ -65,16 +65,16 @@ export default function Card({ item, big = false, still = false, image = mainIma
       onPointerLeave={big ? flat : undefined}
       {...edit}
     >
-      {ring && <Ring info={item.info} />}
+      {ring && !bare && <Ring info={item.info} />}
       <div className="a"><Picture image={image} src={src} big={big} /></div>
-      {item.purchase?.buy_date && <div className="d">{showDate(item.purchase.buy_date)}</div>}
-      <div className="k"><span>{collection.name}</span></div>
-      <div className="b">
+      {!bare && item.purchase?.buy_date && <div className="d">{showDate(item.purchase.buy_date)}</div>}
+      <div className="k">{!bare && <span>{collection.name}</span>}</div>
+      {!bare && <><div className="b">
         <div className="n">{item.name || "Name"}</div>
-        {item.labels.length > 0 && <div className="l">{item.labels.join(", ")}</div>}
+        {item.labels.length > 0 && <div className="l">{item.labels.map((label) => <span key={label}>{label}</span>)}</div>}
         {note && <div className="s">{note}</div>}
       </div>
-      <Frame />
+      <Frame /></>}
     </Tag>
   );
 }

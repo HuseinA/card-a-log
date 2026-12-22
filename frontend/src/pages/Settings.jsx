@@ -72,17 +72,46 @@ function Categories() {
     if (saved) setSettings((now) => ({ ...now, hidden_categories }));
     return saved;
   });
-  const toggle = (name, show) => change(show ? hidden.filter((h) => h !== name) : [...hidden, name]);
+  const boxes = useRef(null);
+  const moved = useRef(null);
+  const [over, setOver] = useState(null); // the box a category is dragged over
+  const all = settings.expense_categories;
+
+  function move(name, exclude) {
+    if (hidden.includes(name) === exclude) return;
+    moved.current = name;
+    change(exclude ? [...hidden, name] : hidden.filter((h) => h !== name));
+  }
+  // The button moves to the other box, so the keyboard follows it there
+  useEffect(() => {
+    if (moved.current) boxes.current.querySelector(`[data-name="${CSS.escape(moved.current)}"]`)?.focus({ preventScroll: true });
+    moved.current = null;
+  }, [hidden]);
+
+  const box = (title, exclude) => {
+    const inside = all.filter((name) => hidden.includes(name) === exclude);
+    return (
+      <div
+        className={["cat", exclude && "out", over === exclude && "over"].filter(Boolean).join(" ")} role="group" aria-label={title}
+        onDragOver={(e) => { e.preventDefault(); setOver(exclude); }}
+        onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOver(null); }}
+        onDrop={(e) => { e.preventDefault(); setOver(null); const name = e.dataTransfer.getData("text/plain"); if (all.includes(name)) move(name, exclude); }}
+      >
+        <h3>{title} <small>{inside.length}</small></h3>
+        <div>
+          {inside.map((name) => (
+            <button key={name} data-name={name} draggable aria-label={`${name}, ${exclude ? "include" : "exclude"}`} onClick={() => move(name, !exclude)} onDragStart={(e) => e.dataTransfer.setData("text/plain", name)} onDragEnd={() => setOver(null)}>{name}</button>
+          ))}
+          {!inside.length && <p className="mut">None</p>}
+        </div>
+      </div>
+    );
+  };
   return (
     <section className="paper">
       <h2>Expense categories in the search</h2>
-      <p className="mut">{settings.expense_search ? "Switched-off categories never appear when you add an item" : "The expense database isn't connected, so items are added by hand."}</p>
-      {settings.expense_categories.map((name) => (
-        <div key={name} className="row" style={{ padding: "13px 0", borderBottom: "1px solid var(--pl)" }}>
-          <b>{name}</b>
-          <label className="sw"><input type="checkbox" aria-label={name} checked={!hidden.includes(name)} onChange={(e) => toggle(name, e.target.checked)} /><span /></label>
-        </div>
-      ))}
+      <p className="mut">{settings.expense_search ? "Click a category, or drag it, to move it to the other box. Excluded ones never appear when you add an item." : "The expense database isn't connected, so items are added by hand."}</p>
+      {all.length > 0 && <div className="cats" ref={boxes}>{box("Included", false)}{box("Excluded", true)}</div>}
     </section>
   );
 }

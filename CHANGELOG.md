@@ -2,6 +2,22 @@
 
 The version number is in `frontend/package.json`.
 
+## Unreleased
+
+### Added
+
+- The library starts with a deck for each collection. Click a deck and its cards slide out, then switch decks from the small list at the top.
+- Each deck shows how many items are overdue or due soon.
+
+### Changed
+
+- The header, with search and "Add item", stays still while scrolling. So does the list of small decks.
+- Search looks through all decks and shows one row for each collection. Labels show only inside an open deck: they are its own, and they filter that deck.
+- Each label has its own box on the card. The time left is no longer on the card: the recycle ring shows it.
+- Settings shows the expense categories in two boxes, included and excluded. Click or drag a category to move it.
+- "Add item" inside a deck selects that collection.
+- Collections are made and edited in the library, so the Collections page is gone.
+
 ## 0.1.1 - 2026-12-23
 
 ### Added

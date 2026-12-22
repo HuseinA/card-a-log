@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { CARD, box, move, smallestZoom, zoomTo } from "./crop.js";
 import { contrast, ownTheme, readCode } from "./colour.js";
-import { countLabels, filterItems, showDate, showSpan, timeLeft } from "./words.js";
+import { countDue, countLabels, filterItems, isSearching, NO_FILTER, showDate, showSpan, timeLeft } from "./words.js";
 
 test("text is readable on any colour", () => {
   for (let r = 0; r < 256; r += 15) for (let g = 0; g < 256; g += 15) for (let b = 0; b < 256; b += 15) {
@@ -65,4 +65,12 @@ test("a photo on the card", () => {
     near(far.top + far.height, 1);
     assert.equal(zoomTo(photo, 0).zoom, smallestZoom(ratio));
   }
+});
+
+test("decks count what is overdue and due soon", () => {
+  const used = (percent, changed_on = null) => ({ info: { percent, changed_on } });
+  assert.deepEqual(countDue([used(100), used(140), used(80), used(99), used(79), used(null), used(120, "2026-01-01"), { info: null }]), { late: 2, soon: 2 });
+  assert.equal(isSearching(NO_FILTER), false);
+  assert.equal(isSearching({ ...NO_FILTER, words: "  " }), false);
+  assert.equal(isSearching({ ...NO_FILTER, words: "fox" }), true);
 });

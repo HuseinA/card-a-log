@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "../api.js";
 import Card from "../parts/Card.jsx";
 import ExpenseSearch from "../parts/ExpenseSearch.jsx";
@@ -9,11 +9,13 @@ import PurchaseFields, { EMPTY_PURCHASE } from "../parts/PurchaseFields.jsx";
 import { useStore } from "../store.jsx";
 
 export default function AddItem() {
-  const { collections, settings, filter, clearFilter, keepItem, attempt, say, libraryScroll } = useStore();
+  const { collections, settings, keepItem, attempt, say } = useStore();
   const go = useNavigate();
+  const deck = Number(useSearchParams()[0].get("collection"));
+  const chosen = collections.find((c) => c.id === deck);
   const [words, setWords] = useState("");
   const [source, setSource] = useState(null); // null, "new", or the expense's name
-  const [draft, setDraft] = useState({ name: "", collection_id: filter.collection || collections[0]?.id, note: "", values: {}, labels: [] });
+  const [draft, setDraft] = useState({ name: "", collection_id: (chosen || collections[0])?.id, note: "", values: {}, labels: [] });
   const [purchase, setPurchase] = useState(EMPTY_PURCHASE);
   const [recycle, setRecycle] = useState(false);
   const [files, setFiles] = useState([]);
@@ -23,7 +25,7 @@ export default function AddItem() {
   useEffect(() => () => preview && URL.revokeObjectURL(preview), [preview]);
 
   if (!collections.length) return (
-    <><h1>Add an item</h1><p className="sub" style={{ marginBottom: 20 }}>Every item belongs to a collection, such as PC or Shoes.</p><Link className="btn" to="/collections">Make a collection first</Link></>
+    <><h1>Add an item</h1><p className="sub" style={{ marginBottom: 20 }}>Every item belongs to a collection, such as PC or Shoes.</p><Link className="btn" to="/">Make a collection first</Link></>
   );
 
   function pick(expense) {
@@ -48,8 +50,6 @@ export default function AddItem() {
       const withImages = await attempt(() => api.upload(item.id, files)); // the item is kept even if an image is refused
       if (withImages) keepItem(withImages);
     }
-    clearFilter();
-    libraryScroll.current = 0;
     go(`/items/${item.id}`, { replace: true });
   }
 
@@ -62,7 +62,7 @@ export default function AddItem() {
           {!source ? (
             <>
               <ExpenseSearch label={settings.expense_search ? "What is it? Search your expenses or type a new name" : "What is it?"} words={words} onWords={setWords} onPick={pick} onNew={addNew} autoFocus />
-              {settings.expense_search && <p className="mut" style={{ marginTop: 12 }}>Hidden categories: {settings.hidden_categories.join(", ") || "none"}. <Link to="/settings" style={{ textDecoration: "underline" }}>Change</Link></p>}
+              {settings.expense_search && <p className="mut" style={{ marginTop: 12 }}>Excluded categories: {settings.hidden_categories.join(", ") || "none"}. <Link to="/settings" style={{ textDecoration: "underline" }}>Change</Link></p>}
             </>
           ) : (
             <form onSubmit={save}>
@@ -78,7 +78,7 @@ export default function AddItem() {
                 <span>Recycle<br /><span className="mut" style={{ fontWeight: 500 }}>Track when to replace it</span></span>
                 <label className="sw"><input type="checkbox" aria-label="Recycle" checked={recycle} onChange={(e) => setRecycle(e.target.checked)} /><span /></label>
               </div>
-              <div className="acts"><button className="btn" disabled={busy}>Add to collection</button><Link className="btn q" to="/">Cancel</Link></div>
+              <div className="acts"><button className="btn" disabled={busy}>Add to collection</button><Link className="btn q" to={chosen ? `/collections/${chosen.id}` : "/"}>Cancel</Link></div>
             </form>
           )}
         </section>
