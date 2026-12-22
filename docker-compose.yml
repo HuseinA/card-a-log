@@ -1,0 +1,35 @@
+# Try the app with made-up data:  docker compose up --build
+# Then open http://localhost:8010 and log in with: demo-cards
+name: card-demo
+
+services:
+  app:
+    build: .
+    ports: ["127.0.0.1:8010:8000"]
+    environment:
+      DATABASE_URL: postgresql://card:demo@database/card
+      EXPENSE_DATABASE_URL: postgresql://card_reader:demo@database/expenses
+      ACCESS_CODE: demo-cards
+      COOKIE_SECURE: "false"   # plain http on your own computer
+      DEMO: "true"
+    volumes: ["images:/data"]
+    depends_on:
+      database: { condition: service_healthy }
+
+  database:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_PASSWORD: demo
+    volumes:
+      - database:/var/lib/postgresql/data
+      - ./demo/databases.sql:/docker-entrypoint-initdb.d/databases.sql:ro
+    healthcheck:
+      # -h: ready only after the first setup is finished
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "card", "-d", "card"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  database:
+  images:

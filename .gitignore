@@ -1,0 +1,13 @@
+# Private
+.env
+data/
+local/
+PLAN.md
+prototype/
+
+# Made by tools
+node_modules/
+dist/
+__pycache__/
+.pytest_cache/
+.venv/
